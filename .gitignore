@@ -1,7 +1,11 @@
 __pycache__/
 *.pyc
 .env
+.env.local
+.env.*.local
 test_downloaded.pdf
 test_latest_quotation.pdf
 test_quotation.pdf
 generated_pdfs/*.pdf
+.neon
+node_modules/

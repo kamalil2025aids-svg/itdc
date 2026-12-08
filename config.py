@@ -1,11 +1,18 @@
 import os
 import shutil
 import pymysql
+from dotenv import load_dotenv
+
+BASEDIR = os.path.abspath(os.path.dirname(__file__))
+
+# Load environment variables from .env.local (written by `neon deploy` / `neon env pull`) and .env
+load_dotenv(os.path.join(BASEDIR, '.env.local'))
+load_dotenv(os.path.join(BASEDIR, '.env'))
 
 
 class Config:
     SECRET_KEY = os.environ.get('SECRET_KEY', 'itdc-secret-key-quotation-gen-2026')
-    BASEDIR = os.path.abspath(os.path.dirname(__file__))
+    BASEDIR = BASEDIR
 
     # MySQL configurations
     MYSQL_USER = os.environ.get('MYSQL_USER', 'root')
@@ -16,14 +23,20 @@ class Config:
 
     _db_type = 'sqlite'
     _mysql_connected = False
+    SQLALCHEMY_ENGINE_OPTIONS = {}
 
-    # 1. Explicit DATABASE_URL (recommended for cloud hosting such as Render / Railway / Vercel)
+    # 1. Explicit DATABASE_URL (Neon Lakebase Postgres via .env.local or Render/cloud env vars)
     _database_url = os.environ.get('DATABASE_URL', '').strip()
     if _database_url:
         if _database_url.startswith('postgres://'):
             _database_url = _database_url.replace('postgres://', 'postgresql://', 1)
         SQLALCHEMY_DATABASE_URI = _database_url
-        _db_type = 'mysql' if 'mysql' in _database_url else 'cloud'
+        _db_type = 'mysql' if 'mysql' in _database_url else 'postgres'
+        # Handle Neon scale-to-zero / idle connection drops cleanly in SQLAlchemy pool
+        SQLALCHEMY_ENGINE_OPTIONS = {
+            'pool_pre_ping': True,
+            'pool_recycle': 300,
+        }
     else:
         # 2. Try MySQL when not on Vercel serverless; otherwise fall back cleanly to SQLite
         _mysql_uri = f"mysql+pymysql://{MYSQL_USER}:{MYSQL_PASSWORD}@{MYSQL_HOST}:{MYSQL_PORT}/{MYSQL_DB}"
