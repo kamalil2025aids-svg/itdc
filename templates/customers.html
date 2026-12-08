@@ -1,0 +1,304 @@
+{% extends "base.html" %}
+
+{% block title %}Customers Directory - ITDC Quotation Generator{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="h4 fw-bold text-navy mb-1">Customers Directory & Quotation History</h2>
+        <p class="text-muted small mb-0">Manage customer billing records, GSTIN numbers, and view complete quotation history per customer.</p>
+    </div>
+    <div>
+        <button type="button" class="btn btn-navy shadow-sm" data-bs-toggle="modal" data-bs-target="#newCustomerModal">
+            <i class="bi bi-person-plus me-1"></i> Add New Customer
+        </button>
+    </div>
+</div>
+
+<!-- Customer List Table Card -->
+<div class="card-corporate">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <i class="bi bi-people text-primary me-2"></i>
+            <strong>Registered Clients</strong> ({{ customers|length }})
+        </div>
+        <div style="width: 260px;">
+            <input type="text" class="form-control form-control-sm" id="customerSearch" placeholder="Search customers..." onkeyup="filterTable('customerSearch', 'custTable')">
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="custTable">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">Customer / Company</th>
+                        <th>Billing Address</th>
+                        <th>State (Code)</th>
+                        <th>GSTIN</th>
+                        <th>Phone</th>
+                        <th>Email</th>
+                        <th class="text-center">Quotations</th>
+                        <th class="text-end pe-3">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in customers %}
+                    <tr>
+                        <td class="ps-3 fw-bold text-navy">
+                            {{ c.name }}
+                            {% if c.company_name and c.company_name != c.name %}
+                            <div class="small text-muted fw-normal">{{ c.company_name }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="small text-muted" style="max-width: 220px;">
+                            {{ c.billing_address | replace('\n', ', ') }}
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border">{{ c.state }} ({{ c.state_code }})</span>
+                        </td>
+                        <td class="text-uppercase small fw-semibold">{{ c.gstin or '-' }}</td>
+                        <td>{{ c.phone or '-' }}</td>
+                        <td>{{ c.email or '-' }}</td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#historyModal{{ c.id }}">
+                                <i class="bi bi-receipt me-1"></i> {{ c.quotations|length }} Quotes
+                            </button>
+                        </td>
+                        <td class="text-end pe-3">
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('new_quotation', customer_id=c.id) }}" class="btn btn-outline-primary" title="Create Quotation for this Customer">
+                                    <i class="bi bi-file-earmark-plus"></i> New Quote
+                                </a>
+                                <button type="button" class="btn btn-outline-dark" data-bs-toggle="modal" data-bs-target="#editModal{{ c.id }}" title="Edit Details">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <form action="{{ url_for('delete_customer', c_id=c.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Delete customer {{ c.name }}?');">
+                                    <button type="submit" class="btn btn-outline-danger" title="Delete Customer">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+
+                            <!-- Quotation History Modal -->
+                            <div class="modal fade text-start" id="historyModal{{ c.id }}" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog modal-lg">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title"><i class="bi bi-clock-history text-primary me-2"></i>Quotation History: {{ c.name }}</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body p-0">
+                                            {% if c.quotations %}
+                                            <table class="table table-hover align-middle mb-0">
+                                                <thead class="table-light">
+                                                    <tr>
+                                                        <th class="ps-3">Doc No</th>
+                                                        <th>Date</th>
+                                                        <th>Tax Mode</th>
+                                                        <th class="text-end">Grand Total</th>
+                                                        <th class="text-center">Status</th>
+                                                        <th class="text-end pe-3">Actions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {% for q in c.quotations %}
+                                                    <tr>
+                                                        <td class="ps-3 fw-bold text-navy">
+                                                            <a href="{{ url_for('view_quotation', q_id=q.id) }}" class="text-decoration-none">
+                                                                {{ q.quotation_no }}
+                                                            </a>
+                                                        </td>
+                                                        <td>{{ q.quotation_date }}</td>
+                                                        <td>
+                                                            <span class="badge {% if q.is_interstate %}bg-warning text-dark{% else %}bg-primary{% endif %} rounded-pill small">
+                                                                {% if q.is_interstate %}IGST{% else %}CGST+SGST{% endif %}
+                                                            </span>
+                                                        </td>
+                                                        <td class="text-end fw-bold">₹ {{ q.grand_total | format_currency }}</td>
+                                                        <td class="text-center">
+                                                            <span class="badge-status badge-{{ q.status.lower() }}">{{ q.status }}</span>
+                                                        </td>
+                                                        <td class="text-end pe-3">
+                                                            <div class="btn-group btn-group-sm">
+                                                                <a href="{{ url_for('view_quotation', q_id=q.id) }}" class="btn btn-outline-primary" title="View">
+                                                                    <i class="bi bi-eye"></i>
+                                                                </a>
+                                                                <a href="{{ url_for('download_pdf', q_id=q.id) }}" class="btn btn-outline-secondary" title="PDF" target="_blank">
+                                                                    <i class="bi bi-file-earmark-pdf"></i>
+                                                                </a>
+                                                                <a href="{{ url_for('edit_quotation', q_id=q.id) }}" class="btn btn-outline-dark" title="Edit">
+                                                                    <i class="bi bi-pencil"></i>
+                                                                </a>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                            {% else %}
+                                            <div class="text-center py-4 text-muted">
+                                                No quotations generated yet for this customer.
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                        <div class="modal-footer">
+                                            <a href="{{ url_for('new_quotation', customer_id=c.id) }}" class="btn btn-navy btn-sm">
+                                                <i class="bi bi-file-earmark-plus me-1"></i> Create New Quotation
+                                            </a>
+                                            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Edit Customer Modal -->
+                            <div class="modal fade text-start" id="editModal{{ c.id }}" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <form method="POST" action="{{ url_for('edit_customer', c_id=c.id) }}">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title">Edit Customer Details</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <div class="mb-3">
+                                                    <label class="form-label">Customer / Company Name <span class="text-danger">*</span></label>
+                                                    <input type="text" class="form-control" name="name" value="{{ c.name }}" required>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">Billing Address <span class="text-danger">*</span></label>
+                                                    <textarea class="form-control" name="billing_address" rows="3" required>{{ c.billing_address }}</textarea>
+                                                </div>
+                                                <div class="row g-2 mb-3">
+                                                    <div class="col-8">
+                                                        <label class="form-label">State</label>
+                                                        <select class="form-select" name="state" required>
+                                                            {% for code, st in indian_states.items() %}
+                                                            <option value="{{ st }}" {% if c.state == st %}selected{% endif %}>{{ st }} ({{ code }})</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-4">
+                                                        <label class="form-label">State Code</label>
+                                                        <input type="text" class="form-control bg-light" name="state_code" value="{{ c.state_code }}" required>
+                                                    </div>
+                                                </div>
+                                                <div class="row g-2 mb-3">
+                                                    <div class="col-6">
+                                                        <label class="form-label">GSTIN</label>
+                                                        <input type="text" class="form-control text-uppercase" name="gstin" value="{{ c.gstin or '' }}">
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label">Phone</label>
+                                                        <input type="text" class="form-control" name="phone" value="{{ c.phone or '' }}">
+                                                    </div>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">Email</label>
+                                                    <input type="email" class="form-control" name="email" value="{{ c.email or '' }}">
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                <button type="submit" class="btn btn-navy">Save Changes</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-muted">
+                            <i class="bi bi-people fs-2 d-block mb-2"></i>
+                            No customer records found yet. Customers are automatically saved when you generate quotations, or you can add them manually.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Add New Customer Modal -->
+<div class="modal fade" id="newCustomerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('add_customer') }}">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-person-plus text-primary me-2"></i>Add New Customer</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Customer / Company Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="name" placeholder="Enter customer or company name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Billing Address <span class="text-danger">*</span></label>
+                        <textarea class="form-control" name="billing_address" rows="3" placeholder="Full street address, locality, city, pincode..." required></textarea>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-8">
+                            <label class="form-label">State <span class="text-danger">*</span></label>
+                            <select class="form-select" name="state" id="modalStateSelect" required>
+                                {% for code, st in indian_states.items() %}
+                                <option value="{{ st }}" {% if st == 'Tamil Nadu' %}selected{% endif %}>{{ st }} ({{ code }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label">State Code</label>
+                            <input type="text" class="form-control bg-light" name="state_code" id="modalStateCode" value="33" required>
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label">GSTIN</label>
+                            <input type="text" class="form-control text-uppercase" name="gstin" placeholder="e.g. 33AAHFA7876M1ZX">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Phone</label>
+                            <input type="text" class="form-control" name="phone" placeholder="e.g. 8850925764">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" class="form-control" name="email" placeholder="sales@client.com">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-navy">Save Customer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const modalState = document.getElementById('modalStateSelect');
+    const modalCode = document.getElementById('modalStateCode');
+    const map = {
+        'Tamil Nadu': '33', 'Kerala': '32', 'Karnataka': '29', 'Andhra Pradesh': '37',
+        'Telangana': '36', 'Maharashtra': '27', 'Delhi': '07', 'Gujarat': '24',
+        'West Bengal': '19', 'Puducherry': '34', 'Uttar Pradesh': '09', 'Rajasthan': '08',
+        'Madhya Pradesh': '23', 'Haryana': '06', 'Punjab': '03', 'Bihar': '10',
+        'Odisha': '21', 'Assam': '18', 'Jharkhand': '20', 'Chhattisgarh': '22',
+        'Uttarakhand': '05', 'Himachal Pradesh': '02', 'Jammu and Kashmir': '01',
+        'Goa': '30', 'Chandigarh': '04', 'Tripura': '16', 'Manipur': '14',
+        'Meghalaya': '17', 'Nagaland': '13', 'Arunachal Pradesh': '12', 'Mizoram': '15',
+        'Sikkim': '11', 'Ladakh': '38', 'Dadra & Nagar Haveli and Daman & Diu': '26',
+        'Andaman & Nicobar Islands': '35', 'Lakshadweep': '31'
+    };
+    if (modalState && modalCode) {
+        modalState.addEventListener('change', function() {
+            if (map[this.value]) modalCode.value = map[this.value];
+        });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,452 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit Quotation ' ~ quotation.quotation_no if is_edit else 'Create New Quotation' }} - ITDC{% endblock %}
+
+{% block content %}
+<form method="POST" action="{{ url_for('edit_quotation', q_id=quotation.id) if is_edit else url_for('new_quotation') }}" id="quotationForm">
+    <!-- Hidden inputs for calculated fields -->
+    <input type="hidden" id="companyStateCode" value="{{ company.state_code }}">
+    <input type="hidden" name="subtotal" id="hiddenSubtotal" value="{{ quotation.subtotal if is_edit else 0.0 }}">
+    <input type="hidden" name="cgst_amount" id="hiddenCgst" value="{{ quotation.cgst_amount if is_edit else 0.0 }}">
+    <input type="hidden" name="sgst_amount" id="hiddenSgst" value="{{ quotation.sgst_amount if is_edit else 0.0 }}">
+    <input type="hidden" name="igst_amount" id="hiddenIgst" value="{{ quotation.igst_amount if is_edit else 0.0 }}">
+    <input type="hidden" name="total_gst" id="hiddenTotalGst" value="{{ quotation.total_gst if is_edit else 0.0 }}">
+    <input type="hidden" name="grand_total" id="hiddenGrandTotal" value="{{ quotation.grand_total if is_edit else 0.0 }}">
+    <input type="hidden" name="amount_in_words" id="hiddenAmountWords" value="{{ quotation.amount_in_words if is_edit else '' }}">
+    <input type="hidden" name="is_interstate" id="hiddenIsInterstate" value="{{ '1' if (is_edit and quotation.is_interstate) else '0' }}">
+
+    <!-- Page Header & Action Bar -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="h4 fw-bold text-navy mb-1">{{ 'Edit Quotation: ' ~ quotation.quotation_no if is_edit else 'Create New Company Quotation' }}</h2>
+            <p class="text-muted small mb-0">Follows the ITDC corporate two-page quotation format with automatic GST calculation.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            {% if not is_edit %}
+            <button type="button" class="btn btn-outline-primary" id="btnLoadSampleQuote" title="Pre-fill all given details from reference quotation">
+                <i class="bi bi-magic me-1"></i> Pre-fill Reference Quotation
+            </button>
+            {% endif %}
+            <a href="{{ url_for('quotations_list') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Cancel
+            </a>
+            <button type="submit" name="action" value="save" class="btn btn-outline-navy">
+                <i class="bi bi-save me-1"></i> Save Quotation
+            </button>
+            <button type="submit" name="action" value="save_and_pdf" class="btn btn-navy shadow-sm">
+                <i class="bi bi-file-earmark-pdf me-1"></i> Save & Download PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- Section 1: Customer Details & Quotation Meta -->
+    <div class="row g-3 mb-4">
+        <!-- Customer Details Box -->
+        <div class="col-lg-6">
+            <div class="card-corporate h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div><i class="bi bi-person-badge text-primary me-2"></i><strong>BILLED TO (Customer Information)</strong></div>
+                    {% if customers %}
+                    <div style="width: 220px;">
+                        <select class="form-select form-select-sm" id="customerSelect">
+                            <option value="">-- Choose Existing Customer --</option>
+                            {% for c in customers %}
+                            <option value="{{ c.id }}" {% if preselected_cust_id is defined and preselected_cust_id and (preselected_cust_id|int == c.id) %}selected{% endif %}>{{ c.name }} ({{ c.state }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label" for="customerName">Customer / Company Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="customerName" name="customer_name" value="{{ quotation.customer_name if is_edit else '' }}" placeholder="Enter customer or company name" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="billingAddress">Billing Address <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="billingAddress" name="billing_address" rows="3" placeholder="Full street address, building, locality, city, pincode..." required>{{ quotation.billing_address if is_edit else '' }}</textarea>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-7">
+                            <label class="form-label" for="customerState">State <span class="text-danger">*</span></label>
+                            <select class="form-select" id="customerState" name="customer_state" required>
+                                {% for code, state_name in indian_states.items() %}
+                                <option value="{{ state_name }}" {% if (is_edit and quotation.customer_state == state_name) or (not is_edit and state_name == 'Tamil Nadu') %}selected{% endif %}>
+                                    {{ state_name }} ({{ code }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label" for="customerStateCode">State Code <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control bg-light" id="customerStateCode" name="customer_state_code" value="{{ quotation.customer_state_code if is_edit else '33' }}" readonly required>
+                        </div>
+                    </div>
+
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <label class="form-label" for="customerGstin">GSTIN</label>
+                            <input type="text" class="form-control text-uppercase" id="customerGstin" name="customer_gstin" value="{{ quotation.customer_gstin if is_edit else '' }}" placeholder="e.g. 33AAHFA7876M1ZX">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="customerPhone">Phone Number</label>
+                            <input type="text" class="form-control" id="customerPhone" name="customer_phone" value="{{ quotation.customer_phone if is_edit else '' }}" placeholder="e.g. 8850925764">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="customerEmail">Email Address</label>
+                            <input type="email" class="form-control" id="customerEmail" name="customer_email" value="{{ quotation.customer_email if is_edit else '' }}" placeholder="sales@client.com">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quotation Details Box -->
+        <div class="col-lg-6">
+            <div class="card-corporate h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div><i class="bi bi-file-earmark-text text-primary me-2"></i><strong>Quotation Parameters</strong></div>
+                    <span id="taxTypeBadge" class="badge bg-primary">Intra-State (CGST + SGST)</span>
+                </div>
+                <div class="card-body">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="quotationNo">Quotation Number (Unique) <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control fw-bold text-navy" id="quotationNo" name="quotation_no" value="{{ quotation.quotation_no if is_edit else next_quotation_no }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="quotationDate">Quotation Date <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="quotationDate" name="quotation_date" value="{{ quotation.quotation_date if is_edit else today_date }}" required>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="validityDays">Validity (Days)</label>
+                            <input type="number" class="form-control" id="validityDays" name="validity_days" value="{{ quotation.validity_days if is_edit else 2 }}" min="1">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="validityDate">Quote Valid Until</label>
+                            <input type="text" class="form-control" id="validityDate" name="validity_date" value="{{ quotation.validity_date if is_edit else default_validity_date }}" placeholder="e.g. 19 Nov 2026">
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="paymentTerms">Payment Terms</label>
+                            <input type="text" class="form-control" id="paymentTerms" name="payment_terms" value="{{ quotation.payment_terms if is_edit else '100% Advance' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="deliveryPeriod">Delivery / Project Period</label>
+                            <input type="text" class="form-control" id="deliveryPeriod" name="delivery_period" value="{{ quotation.delivery_period if is_edit else '1 Week from Purchase Order date' }}">
+                        </div>
+                    </div>
+
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <label class="form-label" for="warranty">Warranty</label>
+                            <input type="text" class="form-control" id="warranty" name="warranty" value="{{ quotation.warranty if is_edit else 'OEM Warranty' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="statusSelect">Quotation Status</label>
+                            <select class="form-select" id="statusSelect" name="status">
+                                <option value="Draft" {% if is_edit and quotation.status == 'Draft' %}selected{% endif %}>Draft</option>
+                                <option value="Sent" {% if is_edit and quotation.status == 'Sent' %}selected{% endif %}>Sent</option>
+                                <option value="Accepted" {% if is_edit and quotation.status == 'Accepted' %}selected{% endif %}>Accepted</option>
+                                <option value="Declined" {% if is_edit and quotation.status == 'Declined' %}selected{% endif %}>Declined</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 2: Dynamic Product Table -->
+    <div class="card-corporate mb-4">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-table text-primary"></i>
+                <strong>Product & Service Line Items</strong>
+                <span class="badge bg-light text-navy border ms-2">Auto Tax Calculation</span>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-navy" id="addRowBtn">
+                    <i class="bi bi-plus-lg me-1"></i> Add Product Row
+                </button>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table-corporate mb-0" id="productsTable">
+                    <thead>
+                        <tr>
+                            <th class="text-center" style="width: 45px;">S.No</th>
+                            <th>Description & Technical Specifications</th>
+                            <th class="text-center" style="width: 90px;">Qty</th>
+                            <th class="text-end" style="width: 125px;">Unit Price (₹)</th>
+                            <th class="text-center" style="width: 85px;">UOM</th>
+                            <th class="text-center" style="width: 90px;">GST %</th>
+                            <th class="text-end" style="width: 125px;">Total Value (₹)</th>
+                            <th class="text-center" style="width: 45px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="productsTableBody">
+                        {% if is_edit and quotation.items %}
+                            {% for item in quotation.items %}
+                            <tr class="product-row">
+                                <td class="text-center serial-no fw-bold">{{ item.serial_no }}</td>
+                                <td>
+                                    {% if products %}
+                                    <div class="mb-1">
+                                        <select class="form-select form-select-sm product-catalog-select" style="font-size: 0.75rem;">
+                                            <option value="">-- Load from Saved Products Catalog --</option>
+                                            {% for p in products %}
+                                            <option value="{{ p.id }}" data-desc="{{ p.description }}" data-price="{{ p.unit_price }}" data-uom="{{ p.uom }}" data-gst="{{ p.gst_rate }}">
+                                                {{ p.name }} (₹ {{ p.unit_price }})
+                                            </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    {% endif %}
+                                    <textarea class="form-control form-control-sm item-desc" name="item_description[]" rows="2" placeholder="Product or service description with specifications..." required>{{ item.description }}</textarea>
+                                </td>
+                                <td>
+                                    <input type="number" class="form-control form-control-sm text-center item-qty" name="item_quantity[]" value="{{ item.quantity }}" min="0.01" step="any" required>
+                                </td>
+                                <td>
+                                    <input type="number" class="form-control form-control-sm text-end item-price" name="item_unit_price[]" value="{{ item.unit_price }}" min="0" step="0.01" required>
+                                </td>
+                                <td>
+                                    <select class="form-select form-select-sm item-uom" name="item_uom[]">
+                                        <option value="Nos" {% if item.uom == 'Nos' %}selected{% endif %}>Nos</option>
+                                        <option value="Sets" {% if item.uom == 'Sets' %}selected{% endif %}>Sets</option>
+                                        <option value="Pcs" {% if item.uom == 'Pcs' %}selected{% endif %}>Pcs</option>
+                                        <option value="Units" {% if item.uom == 'Units' %}selected{% endif %}>Units</option>
+                                        <option value="Meters" {% if item.uom == 'Meters' %}selected{% endif %}>Meters</option>
+                                        <option value="Lots" {% if item.uom == 'Lots' %}selected{% endif %}>Lots</option>
+                                        <option value="Hrs" {% if item.uom == 'Hrs' %}selected{% endif %}>Hrs</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <select class="form-select form-select-sm item-gst" name="item_gst_rate[]">
+                                        <option value="18" {% if item.gst_rate == 18.0 %}selected{% endif %}>18%</option>
+                                        <option value="12" {% if item.gst_rate == 12.0 %}selected{% endif %}>12%</option>
+                                        <option value="5" {% if item.gst_rate == 5.0 %}selected{% endif %}>5%</option>
+                                        <option value="28" {% if item.gst_rate == 28.0 %}selected{% endif %}>28%</option>
+                                        <option value="0" {% if item.gst_rate == 0.0 %}selected{% endif %}>0%</option>
+                                    </select>
+                                </td>
+                                <td class="text-end fw-bold item-total">
+                                    {{ item.total_value | format_currency }}
+                                </td>
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-sm btn-outline-danger btn-remove-row" title="Remove row">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr class="product-row">
+                                <td class="text-center serial-no fw-bold">1</td>
+                                <td>
+                                    {% if products %}
+                                    <div class="mb-1">
+                                        <select class="form-select form-select-sm product-catalog-select" style="font-size: 0.75rem;">
+                                            <option value="">-- Load from Saved Products Catalog --</option>
+                                            {% for p in products %}
+                                            <option value="{{ p.id }}" data-desc="{{ p.description }}" data-price="{{ p.unit_price }}" data-uom="{{ p.uom }}" data-gst="{{ p.gst_rate }}">
+                                                {{ p.name }} (₹ {{ p.unit_price }})
+                                            </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    {% endif %}
+                                    <textarea class="form-control form-control-sm item-desc" name="item_description[]" rows="2" placeholder="Product or service description with specifications..." required></textarea>
+                                </td>
+                                <td>
+                                    <input type="number" class="form-control form-control-sm text-center item-qty" name="item_quantity[]" value="1" min="0.01" step="any" required>
+                                </td>
+                                <td>
+                                    <input type="number" class="form-control form-control-sm text-end item-price" name="item_unit_price[]" value="0.00" min="0" step="0.01" required>
+                                </td>
+                                <td>
+                                    <select class="form-select form-select-sm item-uom" name="item_uom[]">
+                                        <option value="Nos" selected>Nos</option>
+                                        <option value="Sets">Sets</option>
+                                        <option value="Pcs">Pcs</option>
+                                        <option value="Units">Units</option>
+                                        <option value="Meters">Meters</option>
+                                        <option value="Lots">Lots</option>
+                                        <option value="Hrs">Hrs</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <select class="form-select form-select-sm item-gst" name="item_gst_rate[]">
+                                        <option value="18" selected>18%</option>
+                                        <option value="12">12%</option>
+                                        <option value="5">5%</option>
+                                        <option value="28">28%</option>
+                                        <option value="0">0%</option>
+                                    </select>
+                                </td>
+                                <td class="text-end fw-bold item-total">
+                                    0.00
+                                </td>
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-sm btn-outline-danger btn-remove-row" title="Remove row">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 3: Two-Column Summary & Terms (Replicating Page 2) -->
+    <div class="row g-3 mb-4">
+        <!-- Left: Terms & Conditions -->
+        <div class="col-lg-6">
+            <div class="card-corporate h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div><i class="bi bi-card-checklist text-primary me-2"></i><strong>Terms & Conditions</strong></div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="addTermBtn">
+                        <i class="bi bi-plus-circle me-1"></i> Add Term
+                    </button>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small mb-3">These terms will appear on Page 2 of the quotation PDF.</p>
+                    <div id="termsContainer">
+                        {% if is_edit and quotation.terms %}
+                            {% for t in quotation.terms %}
+                            <div class="input-group mb-2 term-row">
+                                <span class="input-group-text bg-light"><i class="bi bi-dot"></i></span>
+                                <input type="text" class="form-control form-control-sm" name="term_text[]" value="{{ t.term_text }}" required>
+                                <button type="button" class="btn btn-outline-danger btn-sm btn-remove-term"><i class="bi bi-x-lg"></i></button>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            {% for default_t in default_terms %}
+                            <div class="input-group mb-2 term-row">
+                                <span class="input-group-text bg-light"><i class="bi bi-dot"></i></span>
+                                <input type="text" class="form-control form-control-sm" name="term_text[]" value="{{ default_t }}" required>
+                                <button type="button" class="btn btn-outline-danger btn-sm btn-remove-term"><i class="bi bi-x-lg"></i></button>
+                            </div>
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Financial Summary (Subtotal, GST, Grand Total, Words) -->
+        <div class="col-lg-6">
+            <div class="card-corporate h-100">
+                <div class="card-header">
+                    <i class="bi bi-calculator text-primary me-2"></i><strong>Financial Summary & Totals</strong>
+                </div>
+                <div class="card-body">
+                    <div class="summary-box">
+                        <div class="summary-row">
+                            <span class="text-muted">Subtotal:</span>
+                            <span class="fw-semibold" id="summarySubtotal">₹ 0.00</span>
+                        </div>
+                        <div class="summary-row" id="cgstRow">
+                            <span class="text-muted">CGST:</span>
+                            <span class="fw-semibold" id="summaryCGST">₹ 0.00</span>
+                        </div>
+                        <div class="summary-row" id="sgstRow">
+                            <span class="text-muted">SGST:</span>
+                            <span class="fw-semibold" id="summarySGST">₹ 0.00</span>
+                        </div>
+                        <div class="summary-row" id="igstRow" style="display: none;">
+                            <span class="text-muted">IGST (Inter-State):</span>
+                            <span class="fw-semibold" id="summaryIGST">₹ 0.00</span>
+                        </div>
+                        <div class="summary-row total-gst">
+                            <span>Total GST:</span>
+                            <span id="summaryTotalGST">₹ 0.00</span>
+                        </div>
+                        <div class="summary-row grand-total">
+                            <span>GRAND TOTAL:</span>
+                            <span id="summaryGrandTotal">₹ 0.00</span>
+                        </div>
+                        <div class="mt-2">
+                            <div class="small fw-bold text-muted mb-1">Amount in Words:</div>
+                            <div class="amount-words-text" id="summaryAmountWords">
+                                Zero Rupees Only
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 4: Bank Details -->
+    <div class="row g-3 mb-4">
+        <!-- Bank Details Selector -->
+        <div class="col-lg-6">
+            <div class="card-corporate h-100">
+                <div class="card-header">
+                    <i class="bi bi-bank text-primary me-2"></i><strong>Bank Details</strong>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label" for="bankSelect">Select Bank Account</label>
+                        <select class="form-select" id="bankSelect" name="bank_id">
+                            {% for b in banks %}
+                            <option value="{{ b.id }}" {% if (is_edit and quotation.bank_id == b.id) or (not is_edit and b.is_active) %}selected{% endif %}>
+                                {{ b.bank_name or 'Configured Account' }} - A/C {{ b.account_number or 'Default' }} ({{ b.branch_name }})
+                            </option>
+                            {% endfor %}
+                            <option value="" {% if not banks or (is_edit and not quotation.bank_id) %}selected{% endif %}>
+                                Show Default Placeholder (Configurable in Settings)
+                            </option>
+                        </select>
+                    </div>
+                    <small class="text-muted d-block">
+                        <i class="bi bi-info-circle me-1"></i> Bank details are rendered on Page 2 bottom section. If left as placeholder, no fake data is generated.
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Static ITDC Company Reference (Point 10) -->
+        <div class="col-lg-6">
+            <div class="card-corporate h-100">
+                <div class="card-header">
+                    <i class="bi bi-building text-primary me-2"></i><strong>Fixed Company Details (FROM)</strong>
+                    <span class="badge bg-light text-navy border">Static</span>
+                </div>
+                <div class="card-body small text-muted">
+                    <div class="fw-bold text-dark">{{ company.full_name }}</div>
+                    <div>GSTIN: <strong>{{ company.gstin }}</strong> | State Code: <strong>{{ company.state_code }}</strong></div>
+                    <div>{{ company.address_line1 }}, {{ company.address_line2 }}, {{ company.city }} – {{ company.pincode }}</div>
+                    <div>Phone: +91 {{ company.phone1 }} / +91 {{ company.phone2 }} | Email: {{ company.email }}</div>
+                    <div class="mt-2 text-primary fst-italic">
+                        <i class="bi bi-lock me-1"></i> Permanent company details are static for all quotations and can be configured in Company Settings.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="d-flex justify-content-end gap-2 mb-5">
+        <a href="{{ url_for('quotations_list') }}" class="btn btn-outline-secondary">Cancel</a>
+        <button type="submit" name="action" value="save" class="btn btn-outline-navy">Save Quotation</button>
+        <button type="submit" name="action" value="save_and_pdf" class="btn btn-navy shadow-sm">Save & Download PDF</button>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/quotation_form.js') }}"></script>
+{% endblock %}

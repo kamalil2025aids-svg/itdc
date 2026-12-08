@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Print Quotation - {{ quotation.quotation_no }}</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+            background: #ffffff;
+            color: #0f172a;
+            margin: 0;
+            padding: 0;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .a4-page {
+            width: 210mm;
+            padding: 12mm 14mm;
+            box-sizing: border-box;
+            position: relative;
+            background: #ffffff;
+            margin: 0 auto;
+        }
+
+        .no-break {
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .top-accent-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3mm;
+            background-color: #0b2c6d;
+        }
+
+        .border-navy-box {
+            border: 1px solid #4a6baf;
+            border-radius: 6px;
+            padding: 10px 12px;
+            background: #ffffff;
+        }
+
+        .table-print {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            border: 1px solid #4a6baf;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .table-print th {
+            background-color: #f1f5f9;
+            color: #0b2c6d;
+            font-weight: 700;
+            font-size: 10px;
+            text-transform: uppercase;
+            padding: 6px 6px;
+            border-bottom: 1px solid #4a6baf;
+        }
+
+        .table-print td {
+            font-size: 10.5px;
+            padding: 6px 6px;
+            border-bottom: 1px solid #e2e8f0;
+            vertical-align: middle;
+        }
+
+        .no-print {
+            background: #07193b;
+            color: #ffffff;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            .a4-page {
+                box-shadow: none;
+                margin: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Screen-only Print Bar -->
+    <div class="no-print">
+        <div>
+            <strong>ITDC Quotation Print View</strong> - Doc No: {{ quotation.quotation_no }}
+        </div>
+        <div>
+            <button onclick="window.print()" class="btn btn-primary btn-sm px-3 fw-bold">
+                Print / Save as PDF
+            </button>
+            <button onclick="window.close()" class="btn btn-outline-light btn-sm ms-2">
+                Close
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PAGE 1: Header, FROM, BILLED TO, Product Table -->
+    <!-- ========================================== -->
+    <div class="a4-page">
+        <div class="top-accent-bar"></div>
+
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-3 pt-2">
+            <div class="d-flex align-items-center gap-3">
+                <img src="{{ url_for('static', filename='img/itdc_logo_round.png') }}" alt="ITDC Logo" style="width: 52px; height: 52px; border-radius: 6px;">
+                <div>
+                    <h2 class="h4 fw-bold mb-0" style="color: #0b2c6d;">{{ company.company_name }}</h2>
+                    <div class="fw-bold" style="font-size: 9px; color: #1e40af; letter-spacing: 0.5px;">INFORMATION TECHNOLOGY</div>
+                    <div class="fw-bold" style="font-size: 9px; color: #1e40af; letter-spacing: 0.5px;">DISTRIBUTION COMPANY</div>
+                </div>
+            </div>
+            <div class="text-end">
+                <h1 class="h3 fw-bold mb-1" style="color: #0b2c6d; letter-spacing: 1px;">QUOTATION</h1>
+                <div class="border-navy-box py-1 px-2 d-inline-block" style="font-size: 10.5px;">
+                    <strong>Doc No:</strong> {{ quotation.quotation_no }} &nbsp;&nbsp;|&nbsp;&nbsp; <strong>Date:</strong> {{ quotation.quotation_date }}
+                </div>
+            </div>
+        </div>
+
+        <!-- FROM and BILLED TO Boxes -->
+        <div class="row g-2 mb-3">
+            <div class="col-6">
+                <div class="border-navy-box" style="min-height: 140px; font-size: 10.5px;">
+                    <div class="fw-bold text-uppercase mb-1" style="color: #1e40af; font-size: 10px;">FROM</div>
+                    <div class="fw-bold text-dark" style="font-size: 12px;">{{ company.full_name }}</div>
+                    <div class="fw-bold text-dark">GSTIN: {{ company.gstin }}</div>
+                    <div class="text-muted" style="line-height: 1.35; margin-top: 3px;">
+                        {{ company.address_line1 }}, {{ company.address_line2 }},<br>
+                        {{ company.city }} – {{ company.pincode }}, {{ company.state }}, {{ company.country }}<br>
+                        State Code: {{ company.state_code }} | GSTIN: {{ company.gstin }}<br>
+                        <strong>Ph:</strong> +91 {{ company.phone1 }} | +91 {{ company.phone2 }}<br>
+                        <strong>Email:</strong> {{ company.email }}
+                    </div>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="border-navy-box" style="min-height: 140px; font-size: 10.5px;">
+                    <div class="fw-bold text-uppercase mb-1" style="color: #1e40af; font-size: 10px;">BILLED TO</div>
+                    <div class="fw-bold text-dark" style="font-size: 12px;">{{ quotation.customer_name }}</div>
+                    <div class="text-muted" style="line-height: 1.35; margin-top: 3px;">
+                        {{ quotation.billing_address | replace('\n', '<br>') | safe }}<br>
+                        {{ quotation.customer_state }}, India (State Code: {{ quotation.customer_state_code }})<br>
+                        {% if quotation.customer_gstin %}GSTIN: {{ quotation.customer_gstin }}<br>{% endif %}
+                        <strong>Ph:</strong> {{ quotation.customer_phone or 'N/A' }}<br>
+                        {% if quotation.customer_email %}<strong>Email:</strong> {{ quotation.customer_email }}{% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Product Table -->
+        <table class="table-print mb-3">
+            <thead>
+                <tr>
+                    <th class="text-center" style="width: 35px;">S.NO</th>
+                    <th>DESCRIPTION</th>
+                    <th class="text-center" style="width: 45px;">QTY</th>
+                    <th class="text-end" style="width: 85px;">UNIT PRICE</th>
+                    <th class="text-center" style="width: 45px;">UOM</th>
+                    <th class="text-center" style="width: 50px;">GST%</th>
+                    <th class="text-end" style="width: 95px;">TOTAL VALUE</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in quotation.items %}
+                <tr>
+                    <td class="text-center fw-bold">{{ item.serial_no }}</td>
+                    <td style="line-height: 1.3;">
+                        <div class="fw-bold text-dark">{{ item.description }}</div>
+                    </td>
+                    <td class="text-center">{{ item.quantity }}</td>
+                    <td class="text-end">₹ {{ item.unit_price | format_currency }}</td>
+                    <td class="text-center">{{ item.uom }}</td>
+                    <td class="text-center">{{ item.gst_rate }}%</td>
+                    <td class="text-end fw-bold">₹ {{ item.total_value | format_currency }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- Top Two Columns: Terms & Financials -->
+        <div class="row g-2 mb-3 no-break">
+            <!-- Left: Terms & Conditions -->
+            <div class="col-6">
+                <div class="border-navy-box" style="min-height: 190px; font-size: 10.5px;">
+                    <div class="fw-bold text-uppercase mb-2" style="color: #0b2c6d; font-size: 11px;">TERMS & CONDITIONS</div>
+                    <ul class="list-unstyled mb-0" style="line-height: 1.6;">
+                        {% if quotation.terms %}
+                            {% for t in quotation.terms %}
+                            <li class="mb-1 d-flex align-items-start">
+                                <span class="me-2 text-primary">&bull;</span>
+                                <span>{{ t.term_text }}</span>
+                            </li>
+                            {% endfor %}
+                        {% else %}
+                            <li class="mb-1">&bull; Prices quoted are inclusive of Sales and Service Tax.</li>
+                            <li class="mb-1">&bull; Project Period: {{ quotation.delivery_period }}</li>
+                            <li class="mb-1">&bull; Quote valid for {{ quotation.validity_days }} days from quotation date.</li>
+                            <li class="mb-1">&bull; Payment Terms: {{ quotation.payment_terms }}</li>
+                            <li class="mb-1">&bull; Warranty: {{ quotation.warranty }}</li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Right: Financial Summary -->
+            <div class="col-6">
+                <div class="border-navy-box" style="min-height: 190px; font-size: 11px;">
+                    <div class="d-flex justify-content-between py-1">
+                        <span>Subtotal</span>
+                        <span class="fw-bold">₹ {{ quotation.subtotal | format_currency }}</span>
+                    </div>
+                    {% if quotation.is_interstate %}
+                    <div class="d-flex justify-content-between py-1">
+                        <span>IGST</span>
+                        <span class="fw-bold">₹ {{ quotation.igst_amount | format_currency }}</span>
+                    </div>
+                    {% else %}
+                    <div class="d-flex justify-content-between py-1">
+                        <span>CGST</span>
+                        <span class="fw-bold">₹ {{ quotation.cgst_amount | format_currency }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-1">
+                        <span>SGST</span>
+                        <span class="fw-bold">₹ {{ quotation.sgst_amount | format_currency }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="d-flex justify-content-between py-1 fw-bold" style="color: #166534;">
+                        <span>Total GST</span>
+                        <span>₹ {{ quotation.total_gst | format_currency }}</span>
+                    </div>
+                    <hr class="my-1">
+                    <div class="d-flex justify-content-between py-1 fw-bold fs-6" style="color: #0b2c6d;">
+                        <span>GRAND TOTAL</span>
+                        <span>₹ {{ quotation.grand_total | format_currency }}</span>
+                    </div>
+                    <hr class="my-1">
+                    <div class="small mt-1" style="font-size: 9.5px; line-height: 1.35;">
+                        <strong>Amount in Words:</strong> <em>{{ quotation.amount_in_words }}</em>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Middle Section: Bank Details & Authorized Signatory -->
+        <div class="row g-2 mb-3 no-break">
+            <div class="col-7">
+                <div class="border-navy-box" style="min-height: 135px; font-size: 10.5px;">
+                    <div class="fw-bold text-uppercase mb-2" style="color: #0b2c6d; font-size: 11px;">BANK DETAILS</div>
+                    {% if bank and (bank.is_active or bank.bank_name) %}
+                    <div class="row g-1">
+                        <div class="col-4 text-muted">Company</div>
+                        <div class="col-8 fw-bold">{{ bank.company_name or company.company_name }}</div>
+                        <div class="col-4 text-muted">Bank</div>
+                        <div class="col-8 fw-bold">{{ bank.bank_name }}</div>
+                        <div class="col-4 text-muted">Account No</div>
+                        <div class="col-8 fw-bold">{{ bank.account_number }}</div>
+                        <div class="col-4 text-muted">IFSC Code</div>
+                        <div class="col-8 fw-bold">{{ bank.ifsc_code }}</div>
+                        <div class="col-4 text-muted">Branch</div>
+                        <div class="col-8">{{ bank.branch_name }}</div>
+                    </div>
+                    {% else %}
+                    <div class="text-muted" style="line-height: 1.45;">
+                        <div><strong>Company:</strong> ITDC (Information Technology Distribution Company)</div>
+                        <div><strong>Bank:</strong> [Bank details pending configuration]</div>
+                        <div><strong>Account:</strong> [Please configure in Company Settings]</div>
+                        <div><strong>IFSC:</strong> [Pending Update]</div>
+                        <div><strong>Branch:</strong> Coimbatore</div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-5">
+                <div class="border-navy-box d-flex flex-column justify-content-between text-center" style="min-height: 135px; font-size: 10.5px;">
+                    <div>
+                        <div class="fw-bold" style="color: #0b2c6d; font-size: 10.5px;">FOR ITDC</div>
+                        <div class="text-muted" style="font-size: 9.5px;">Information Technology Distribution Company</div>
+                    </div>
+                    <div class="border border-dashed p-3 my-1 rounded text-muted" style="font-size: 9.5px;">
+                        [ Authorized Signature & Stamp ]
+                    </div>
+                    <div class="fw-bold text-dark">
+                        Authorized Signatory
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Executive Bar -->
+        <div class="border-navy-box py-1 px-3 text-center mb-3 no-break" style="font-size: 10px; background-color: #f8fafc;">
+            <strong>Executive:</strong> {{ quotation.executive_name or company.executive_name }} &nbsp;&nbsp;|&nbsp;&nbsp;
+            <strong>PH:</strong> +91 {{ quotation.executive_phone or company.phone1 }} &nbsp;&nbsp;|&nbsp;&nbsp;
+            <strong>Email:</strong> {{ quotation.executive_email or company.email }}
+        </div>
+
+        <!-- Registered Office & Branches Footer -->
+        <div class="border-navy-box no-break" style="font-size: 9.5px;">
+            <div class="fw-bold mb-1" style="color: #0b2c6d;">REGISTERED OFFICE</div>
+            <div class="text-muted">
+                {{ company.address_line1 }}, {{ company.address_line2 }}, {{ company.city }} – {{ company.pincode }}, {{ company.state }}, India<br>
+                GSTIN: <strong>{{ company.gstin }}</strong> | State Code: <strong>{{ company.state_code }}</strong> | Phone: +91 {{ company.phone1 }} | Email: {{ company.email }}
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+

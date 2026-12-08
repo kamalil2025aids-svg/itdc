@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}Company Settings - ITDC Quotation Generator{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h4 fw-bold text-navy mb-1">Company Configuration & Settings</h2>
+        <p class="text-muted small mb-0">Manage permanent ITDC corporate details, bank account configurations, and default quotation terms.</p>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Left Column: Permanent ITDC Details -->
+    <div class="col-lg-7">
+        <div class="card-corporate">
+            <div class="card-header">
+                <i class="bi bi-building text-primary me-2"></i><strong>Permanent Company Details</strong>
+                <span class="badge bg-light text-navy border">Static Default</span>
+            </div>
+            <div class="card-body">
+                <p class="text-muted small mb-3">
+                    These company details automatically populate on every quotation PDF and header. They remain static during quotation creation to ensure consistency.
+                </p>
+                <form method="POST" action="{{ url_for('save_company_settings') }}">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Short Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="company_name" value="{{ company.company_name }}" required>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label">Full Entity Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="full_name" value="{{ company.full_name }}" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Address Line 1 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="address_line1" value="{{ company.address_line1 }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Address Line 2 (Locality / Area) <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="address_line2" value="{{ company.address_line2 }}" required>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">City <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="city" value="{{ company.city }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">PIN Code <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="pincode" value="{{ company.pincode }}" required>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">State <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="state" value="{{ company.state }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">State Code <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="state_code" value="{{ company.state_code }}" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">GSTIN <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control text-uppercase" name="gstin" value="{{ company.gstin }}" required>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Primary Phone <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="phone1" value="{{ company.phone1 }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Secondary Phone <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="phone2" value="{{ company.phone2 }}" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">Corporate Email <span class="text-danger">*</span></label>
+                        <input type="email" class="form-control" name="email" value="{{ company.email }}" required>
+                    </div>
+
+                    <div class="border-top pt-3">
+                        <h6 class="fw-bold text-navy mb-2">Optional Representative / Sales Executive Signature (Leave blank for default)</h6>
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Executive Name (Optional)</label>
+                                <input type="text" class="form-control" name="executive_name" value="{{ company.executive_name or '' }}" placeholder="e.g. Sales Team">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Executive Phone</label>
+                                <input type="text" class="form-control" name="executive_phone" value="{{ company.executive_phone or company.phone1 }}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Executive Email</label>
+                                <input type="email" class="form-control" name="executive_email" value="{{ company.executive_email or company.email }}">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-end">
+                        <button type="submit" class="btn btn-navy">Save Company Settings</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Bank Details & Default Terms -->
+    <div class="col-lg-5">
+        <!-- Bank Details Card -->
+        <div class="card-corporate mb-4">
+            <div class="card-header">
+                <i class="bi bi-bank text-primary me-2"></i><strong>Bank Account Configuration</strong>
+            </div>
+            <div class="card-body">
+                <p class="text-muted small mb-3">
+                    Actual bank details are managed here. When disabled or empty, clean placeholders are shown on quotations without inventing fake bank information.
+                </p>
+                <form method="POST" action="{{ url_for('save_bank_details') }}">
+                    <div class="mb-3">
+                        <label class="form-label">Account Holder / Company</label>
+                        <input type="text" class="form-control" name="bank_company" value="{{ bank.company_name if bank else 'ITDC' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Bank Name</label>
+                        <input type="text" class="form-control" name="bank_name" value="{{ bank.bank_name if bank else '' }}" placeholder="Enter official bank name">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Account Number</label>
+                        <input type="text" class="form-control" name="account_number" value="{{ bank.account_number if bank else '' }}" placeholder="Enter official bank account number">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">IFSC Code</label>
+                            <input type="text" class="form-control text-uppercase" name="ifsc_code" value="{{ bank.ifsc_code if bank else '' }}" placeholder="Enter IFSC code">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Branch Name</label>
+                            <input type="text" class="form-control" name="branch_name" value="{{ bank.branch_name if bank else '' }}" placeholder="e.g. Coimbatore Branch">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Account Type</label>
+                        <input type="text" class="form-control" name="account_type" value="{{ bank.account_type if bank else 'Current Account' }}">
+                    </div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" id="bankIsActive" name="is_active" value="1" {% if bank and bank.is_active %}checked{% endif %}>
+                        <label class="form-check-label small fw-semibold" for="bankIsActive">
+                            Display Configured Bank Details on Quotation PDFs
+                        </label>
+                    </div>
+                    <div class="text-end">
+                        <button type="submit" class="btn btn-navy">Save Bank Details</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Default Terms Card -->
+        <div class="card-corporate">
+            <div class="card-header">
+                <i class="bi bi-card-checklist text-primary me-2"></i><strong>Default Terms & Conditions</strong>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('save_default_terms') }}">
+                    <p class="text-muted small mb-2">Each line represents a default bullet point on Page 2 of new quotations:</p>
+                    <div class="mb-3">
+                        <textarea class="form-control" name="terms_lines" rows="6" placeholder="Enter one term per line...">{{ default_terms_text }}</textarea>
+                    </div>
+                    <div class="text-end">
+                        <button type="submit" class="btn btn-navy">Save Default Terms</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
